@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TPSL Calculator</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f4f7f8;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+  }
+  .container {
+    background: #fff;
+    padding: 30px 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-width: 650px;
+    width: 100%;
+  }
+  h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+  }
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+    color: #555;
+  }
+  input, select {
+    width: 100%;
+    padding: 8px 10px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 12px;
+    background: #007bff;
+    color: #fff;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  .result {
+    margin-top: 25px;
+    background: #e9f7ef;
+    border-left: 4px solid #28a745;
+    padding: 15px;
+    border-radius: 6px;
+    color: #155724;
+    font-size: 15px;
+  }
+  .warning {
+    margin-top: 20px;
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 12px;
+    border-radius: 6px;
+    color: #856404;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>TPSL Calculator</h2>
+
+  <form id="tpslForm">
+	<label>
+	  📌 Position Type:
+	  <select id="positionType">
+		<option value="long">Long</option>
+		<option value="short">Short</option>
+	  </select>
+	</label>
+    <label>
+      🧰 Margin Mode:
+      <select id="marginMode">
+        <option value="cross">Cross</option>
+		<option value="isolated">Isolated</option>
+      </select>
+    </label>
+    <label>
+      💰 Total Capital ($):
+      <input type="number" id="capital" value="1000">
+    </label>
+    <label>
+      📈 Exposure Amount ($):
+      <input type="number" id="exposure" value="100">
+    </label>
+    <label>
+      ⚙️ Leverage (x):
+      <input type="number" id="leverage" value="1">
+    </label>
+    <label>
+      📊 Current Price ($):
+      <input type="number" id="price" step="0.01" value="2.44">
+    </label>
+    <label>
+      ⚖️ Risk %:
+      <input type="number" id="riskPercent" value="2">
+    </label>
+    <label>
+      🎯 Risk–Reward Ratio:
+      <input type="number" id="rrr" value="2">
+    </label>
+    <button type="button" onclick="computeTPSL()">Compute TPSL</button>
+  </form>
+
+  <div class="result" id="result" style="display:none;"></div>
+  <div class="warning" id="warning" style="display:none;"></div>
+
+  <div class="rrr-summary" style="margin-top: 40px; padding: 20px; background: #f9fafb; border-left: 4px solid #007bff; border-radius: 8px; color: #333; font-size: 14px;">
+    <h3 style="margin-top: 0; color: #007bff;">📊 Understanding Risk–Reward Ratio (RRR)</h3>
+    <p>
+      <strong>Risk–Reward Ratio (RRR)</strong> is one of the most important concepts in trading. It helps you plan each trade by comparing how much you are willing to <em>risk</em> versus how much you aim to <em>gain</em>.
+    </p>
+    <p>
+      For example, an RRR of <strong>1:2</strong> means that for every $1 you risk, you aim to gain $2. Even if you don’t win every trade, maintaining a good RRR ensures you can still grow your capital over time.
+    </p>
+    <p>
+      💡 <strong>Recommended minimum RRR:</strong> 1:2 — always risk less than your potential reward.
+    </p>
+    <p>
+      ⚖️ A higher RRR allows you to stay profitable even with a lower win rate. For example:
+    </p>
+    <ul style="margin-left: 20px;">
+      <li>RRR 1:1 — break-even at ~50% win rate</li>
+      <li>RRR 1:2 — profitable at ~40% win rate</li>
+      <li>RRR 1:3 — profitable even at ~30% win rate</li>
+    </ul>
+    <p>
+      📜 <em>“Plan all the way to the end — never enter a trade without knowing your RRR.”</em>
+    </p>
+  </div>
+
+</div>
+
+<script>
+function computeTPSL() {
+    const capital = parseFloat(document.getElementById('capital').value);
+    const exposure = parseFloat(document.getElementById('exposure').value);
+    const leverage = parseFloat(document.getElementById('leverage').value);
+    const price = parseFloat(document.getElementById('price').value);
+    const riskPercent = parseFloat(document.getElementById('riskPercent').value);
+    const rrr = parseFloat(document.getElementById('rrr').value);
+    const marginMode = document.getElementById('marginMode').value;
+    const positionType = document.getElementById('positionType').value;
+
+    // 🧮 Determine risk base
+    let riskBase;
+    if (marginMode === 'isolated') {
+        riskBase = exposure;
+    } else {
+        riskBase = capital;
+    }
+
+    const maxRisk = riskBase * (riskPercent / 100);
+
+    // 🧮 Compute position and quantity
+    const positionSize = exposure * leverage;
+    const quantity = positionSize / price;
+
+    const perXrpLoss = maxRisk / quantity;
+
+    // 🧮 Compute SL and TP based on position type
+    let slPrice, tpPrice;
+    if (positionType === 'long') {
+        slPrice = price - perXrpLoss;
+        tpPrice = price + (perXrpLoss * rrr);
+    } else {
+        // short
+        slPrice = price + perXrpLoss;
+        tpPrice = price - (perXrpLoss * rrr);
+    }
+
+    // 🧮 Compute PnL at SL and TP
+    const lossAtSL = perXrpLoss * quantity;
+    const gainAtTP = (perXrpLoss * rrr) * quantity;
+
+    // 🧾 Display result
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('result').innerHTML = `
+      📌 <strong>Quantity to Buy (with Leverage):</strong> ${quantity.toFixed(2)}<br>
+      🛠️ <strong>Leverage:</strong> ${leverage}x<br>
+      📌 <strong>Position:</strong> ${positionType.charAt(0).toUpperCase() + positionType.slice(1)}<br>
+      🛑 <strong>Stop-Loss Price:</strong> $${slPrice.toFixed(4)} <br>
+      💸 <strong>Loss at SL:</strong> $${lossAtSL.toFixed(2)} <br>
+      🟢 <strong>Take-Profit Price:</strong> $${tpPrice.toFixed(4)} <br>
+      💰 <strong>Gain at TP:</strong> $${gainAtTP.toFixed(2)} <br><br>
+      📊 <strong>Risk–Reward Summary:</strong> 1 : ${rrr} <br>
+      ⚖️ <strong>Risk Percentage:</strong> ${riskPercent}%
+    `;
+
+    // ⚠️ Show warning for cross margin
+    if (marginMode === 'cross') {
+        document.getElementById('warning').style.display = 'block';
+        document.getElementById('warning').innerHTML = `
+          ⚠️ <strong>Cross Margin Selected:</strong> 
+          These TPSL levels are correct, but note: Cross Margin exposes your entire capital beyond the planned risk if you don’t enforce the SL manually. 
+          Be disciplined and close your trade if SL is hit to preserve your capital.
+        `;
+    } else {
+        document.getElementById('warning').style.display = 'none';
+    }
+}
+
+</script>
+
+</body>
+</html>
